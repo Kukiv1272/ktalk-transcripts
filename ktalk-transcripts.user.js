@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Толк — транскрипции занятий в Markdown
 // @namespace    ktalk-transcripts
-// @version      1.3.0
+// @version      1.4.0
 // @description  Сохраняет пересказ и транскрипцию записей Контур.Толк в Markdown по папкам предметов: отдельный файл на занятие, дата и название в имени файла, оглавление, инкрементальное обновление.
 // @match        https://*.ktalk.ru/*
 // @grant        GM_getValue
@@ -774,6 +774,7 @@
     .pill:hover { background: var(--kt-accent-hover); }
     .panel { position: absolute; right: 0; bottom: 52px; width: 380px; max-height: 70vh; display: none; flex-direction: column; background: var(--kt-bg); border-radius: 14px; box-shadow: var(--kt-shadow); overflow: hidden; }
     .panel.open { display: flex; }
+    .panel.pos-top { position: fixed; bottom: auto; }
     .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--kt-soft); border-bottom: 1px solid var(--kt-border); font-weight: 700; color: var(--kt-text); }
     .head-actions { display: flex; align-items: center; gap: 2px; }
     .head button { border: 0; background: transparent; font-size: 18px; line-height: 1; cursor: pointer; color: var(--kt-muted); padding: 3px 5px; border-radius: 6px; }
@@ -915,7 +916,13 @@
     };
     ui = apiUi;
 
-    q('.pill').addEventListener('click', () => { panel.classList.toggle('open'); });
+    q('.pill').addEventListener('click', () => {
+      panel.classList.remove('pos-top');
+      panel.style.top = '';
+      panel.style.right = '';
+      panel.style.bottom = '';
+      panel.classList.toggle('open');
+    });
     q('.close').addEventListener('click', () => { panel.classList.remove('open'); });
     cancelBtn.addEventListener('click', () => { aborted = true; apiUi.log('Останавливаюсь после текущей записи…'); });
 
@@ -957,15 +964,56 @@
   /*  Запуск                                                             */
   /* ------------------------------------------------------------------ */
 
-  const onRecordingsPage = /\/content\/artifacts\/recordings/.test(location.pathname) || /\/content\/artifacts/.test(location.pathname);
+  const ARTIFACTS_RE = /\/content\/artifacts/;
+
+  const isArtifacts = () => ARTIFACTS_RE.test(location.pathname);
+
+  // Маленькая кнопка рядом с системной «Загрузить» на странице артефактов
+  function attachTopButton() {
+    if (!isArtifacts()) {
+      const old = document.getElementById('kt-top-transcripts-btn');
+      if (old) old.remove();
+      return;
+    }
+    if (document.getElementById('kt-top-transcripts-btn')) return;
+
+    const loadBtn = [...document.querySelectorAll('button')]
+      .find((b) => (b.textContent || '').trim() === 'Загрузить' && b.closest('.filter'));
+    if (!loadBtn) return;
+
+    const btn = document.createElement('button');
+    btn.id = 'kt-top-transcripts-btn';
+    btn.title = 'Транскрипции занятий';
+    btn.textContent = '⬇';
+    btn.style.cssText = 'width:36px;height:36px;margin-left:8px;border-radius:10px;border:0;' +
+      'background:#0b6bff;color:#fff;font-size:16px;line-height:1;cursor:pointer;' +
+      'display:flex;align-items:center;justify-content:center;transition:background .15s;';
+    btn.addEventListener('mouseenter', () => { btn.style.background = '#0a5ce0'; });
+    btn.addEventListener('mouseleave', () => { btn.style.background = '#0b6bff'; });
+    btn.addEventListener('click', () => {
+      const host = document.getElementById('ktalk-transcripts-root');
+      if (!host) return;
+      const panel = host.shadowRoot.querySelector('.panel');
+      if (panel.classList.contains('open')) { panel.classList.remove('open'); return; }
+      const r = btn.getBoundingClientRect();
+      panel.classList.add('open', 'pos-top');
+      panel.style.top = (r.bottom + 8) + 'px';
+      panel.style.right = Math.max(12, window.innerWidth - r.right) + 'px';
+      panel.style.bottom = 'auto';
+    });
+    loadBtn.insertAdjacentElement('afterend', btn);
+  }
 
   function boot() {
-    if (!onRecordingsPage) {
+    if (!isArtifacts()) {
       const existing = document.getElementById('ktalk-transcripts-root');
       if (existing) existing.remove();
+      const topBtn = document.getElementById('kt-top-transcripts-btn');
+      if (topBtn) topBtn.remove();
       return;
     }
     if (!document.getElementById('ktalk-transcripts-root')) createUi();
+    attachTopButton();
   }
 
   boot();
@@ -979,13 +1027,13 @@
   }
 
   // SPA-навигация внутри Толка
-  let lastPath = location.pathname;
+let lastPath = location.pathname;
   setInterval(() => {
-    if (location.pathname !== lastPath) {
+    if (location.pathname !== lastPath || !document.getElementById('kt-top-transcripts-btn')) {
       lastPath = location.pathname;
       boot();
     }
-  }, 1200);
+  }, 1500);
 
   // Отладочный доступ из консоли
   W.__KT = { run, extract, parseMeta, buildMarkdown, buildZip, buildIndex, subjectFolder, migrateExisting, fileNameFor, api, get settings() { return settings; }, get history() { return history; } };
