@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Толк — транскрипции занятий в Markdown
 // @namespace    ktalk-transcripts
-// @version      1.4.0
+// @version      1.4.1
 // @description  Сохраняет пересказ и транскрипцию записей Контур.Толк в Markdown по папкам предметов: отдельный файл на занятие, дата и название в имени файла, оглавление, инкрементальное обновление.
 // @match        https://*.ktalk.ru/*
 // @grant        GM_getValue
@@ -770,9 +770,7 @@
       --kt-danger: #f87171;
       --kt-shadow: 0 12px 48px rgba(0,0,0,.66);
     }
-    .pill { display: flex; align-items: center; gap: 8px; padding: 10px 14px; border-radius: 999px; background: var(--kt-accent); color: #fff; cursor: pointer; box-shadow: 0 6px 24px rgba(0,0,0,.28); border: 0; font: inherit; font-weight: 600; }
-    .pill:hover { background: var(--kt-accent-hover); }
-    .panel { position: absolute; right: 0; bottom: 52px; width: 380px; max-height: 70vh; display: none; flex-direction: column; background: var(--kt-bg); border-radius: 14px; box-shadow: var(--kt-shadow); overflow: hidden; }
+    .panel { position: absolute; right: 0; bottom: 0; width: 380px; max-height: 70vh; display: none; flex-direction: column; background: var(--kt-bg); border-radius: 14px; box-shadow: var(--kt-shadow); overflow: hidden; }
     .panel.open { display: flex; }
     .panel.pos-top { position: fixed; bottom: auto; }
     .head { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; background: var(--kt-soft); border-bottom: 1px solid var(--kt-border); font-weight: 700; color: var(--kt-text); }
@@ -835,10 +833,7 @@
           <div class="log" hidden></div>
         </div>
         <div class="foot"><button class="btn danger cancel" hidden>Остановить</button></div>
-      </div>
-      <button class="pill" title="Скачать пересказ и транскрипцию занятий">
-        <span>⬇</span><span>Транскрипции</span>
-      </button>`;
+      </div>`;
 
     shadow.appendChild(wrap);
 
@@ -916,13 +911,6 @@
     };
     ui = apiUi;
 
-    q('.pill').addEventListener('click', () => {
-      panel.classList.remove('pos-top');
-      panel.style.top = '';
-      panel.style.right = '';
-      panel.style.bottom = '';
-      panel.classList.toggle('open');
-    });
     q('.close').addEventListener('click', () => { panel.classList.remove('open'); });
     cancelBtn.addEventListener('click', () => { aborted = true; apiUi.log('Останавливаюсь после текущей записи…'); });
 
